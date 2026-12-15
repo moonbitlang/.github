@@ -7,6 +7,10 @@ on:
 
 jobs:
   build:
+    # Fail on the first native command error, including on Windows.
+    defaults:
+      run:
+        shell: bash
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
@@ -40,5 +44,7 @@ jobs:
 
       - name: lint
         run: |
-          moon fmt && git diff --exit-code
-          moon info && git diff --exit-code
+          moon fmt
+          git diff --exit-code
+          moon info
+          git diff --exit-code
