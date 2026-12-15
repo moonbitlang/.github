@@ -1,0 +1,38 @@
+name: Validate workflow templates
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Lint workflows and templates
+        run: |
+          go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12 \
+            .github/workflows/*.yml workflow-templates/*.yml
+
+      - name: Validate template metadata and file pairs
+        working-directory: workflow-templates
+        run: |
+          for template in *.yml; do
+            jq -es 'length == 1 and (.[0] |
+              (.name | strings | test("\\S")) and
+              (.description | strings | test("\\S")))' \
+              "${template%.yml}.properties.json"
+          done
+          for metadata in *.properties.json; do
+            test -f "${metadata%.properties.json}.yml" || {
+              echo "Missing workflow template for $metadata" >&2
+              exit 1
+            }
+          done
